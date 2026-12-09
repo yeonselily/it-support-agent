@@ -1,0 +1,208 @@
+{
+  "n": 20,
+  "top1": 0.8,
+  "top3": 1.0,
+  "mrr": 0.9,
+  "rows": [
+    {
+      "question": "Why can't I log into the VPN using my ID badge?",
+      "expected_doc_id": "kb-07893",
+      "rank": 1,
+      "top3": [
+        "kb-07893",
+        "kb-04123",
+        "kb-08125"
+      ]
+    },
+    {
+      "question": "My computer keeps crashing and showing a blue screen with an error message; what should I do?",
+      "expected_doc_id": "kb-12460",
+      "rank": 2,
+      "top3": [
+        "kb-07273",
+        "kb-12460",
+        "kb-06777"
+      ]
+    },
+    {
+      "question": "Why can't I see my security logs from two months ago?",
+      "expected_doc_id": "kb-10341",
+      "rank": 1,
+      "top3": [
+        "kb-10341",
+        "kb-00468",
+        "kb-01441"
+      ]
+    },
+    {
+      "question": "My wireless keyboard keeps disconnecting from my laptop.",
+      "expected_doc_id": "kb-04650",
+      "rank": 1,
+      "top3": [
+        "kb-04650",
+        "kb-05256",
+        "kb-12364"
+      ]
+    },
+    {
+      "question": "Why does the sound keep breaking up or sounding robotic when I'm on a big video call?",
+      "expected_doc_id": "kb-11528",
+      "rank": 1,
+      "top3": [
+        "kb-11528",
+        "kb-01076",
+        "kb-13640"
+      ]
+    },
+    {
+      "question": "Why can't my colleagues see my calendar updates even though I shared it with them?",
+      "expected_doc_id": "kb-10121",
+      "rank": 1,
+      "top3": [
+        "kb-10121",
+        "kb-07613",
+        "kb-16873"
+      ]
+    },
+    {
+      "question": "Why am I getting an error saying my password isn't complex enough when trying to sync it to my account?",
+      "expected_doc_id": "kb-02369",
+      "rank": 1,
+      "top3": [
+        "kb-02369",
+        "kb-04337",
+        "kb-08102"
+      ]
+    },
+    {
+      "question": "Why does my monitor keep flashing while I am in a video meeting?",
+      "expected_doc_id": "kb-19149",
+      "rank": 1,
+      "top3": [
+        "kb-19149",
+        "kb-03939",
+        "kb-04534"
+      ]
+    },
+    {
+      "question": "Why is my laptop battery dead every morning when I haven't used it?",
+      "expected_doc_id": "kb-05365",
+      "rank": 2,
+      "top3": [
+        "kb-06534",
+        "kb-05365",
+        "kb-15283"
+      ]
+    },
+    {
+      "question": "Why does my VPN say it is connected but I still cannot access any websites?",
+      "expected_doc_id": "kb-03944",
+      "rank": 1,
+      "top3": [
+        "kb-03944",
+        "kb-16040",
+        "kb-19042"
+      ]
+    },
+    {
+      "question": "My printer is stuck and displays a message saying the carriage needs service; how do I fix this?",
+      "expected_doc_id": "kb-04193",
+      "rank": 1,
+      "top3": [
+        "kb-04193",
+        "kb-05948",
+        "kb-11066"
+      ]
+    },
+    {
+      "question": "Why does my laptop battery die so quickly whenever I sign in using my fingerprint?",
+      "expected_doc_id": "kb-15283",
+      "rank": 1,
+      "top3": [
+        "kb-15283",
+        "kb-05492",
+        "kb-06534"
+      ]
+    },
+    {
+      "question": "Why is my external display showing a mirror image of my screen instead of extending it?",
+      "expected_doc_id": "kb-03494",
+      "rank": 1,
+      "top3": [
+        "kb-03494",
+        "kb-10389",
+        "kb-03939"
+      ]
+    },
+    {
+      "question": "Why am I getting error 0x8007052D when my M365 user sync fails?",
+      "expected_doc_id": "kb-07814",
+      "rank": 2,
+      "top3": [
+        "kb-04272",
+        "kb-07814",
+        "kb-14312"
+      ]
+    },
+    {
+      "question": "Why is my laptop not recognizing my thumbprint to log me in?",
+      "expected_doc_id": "kb-05492",
+      "rank": 1,
+      "top3": [
+        "kb-05492",
+        "kb-15283",
+        "kb-00418"
+      ]
+    },
+    {
+      "question": "Why can't people without a login view the SharePoint pages I shared?",
+      "expected_doc_id": "kb-11429",
+      "rank": 1,
+      "top3": [
+        "kb-11429",
+        "kb-06980",
+        "kb-05078"
+      ]
+    },
+    {
+      "question": "Why is my Outlook app not loading my emails after I updated my computer's clock?",
+      "expected_doc_id": "kb-14967",
+      "rank": 1,
+      "top3": [
+        "kb-14967",
+        "kb-08031",
+        "kb-19136"
+      ]
+    },
+    {
+      "question": "Why are my USB devices plugged into the dock running so slowly?",
+      "expected_doc_id": "kb-08930",
+      "rank": 1,
+      "top3": [
+        "kb-08930",
+        "kb-11393",
+        "kb-04451"
+      ]
+    },
+    {
+      "question": "Why am I being blocked from accessing my work apps while working from home?",
+      "expected_doc_id": "kb-02891",
+      "rank": 2,
+      "top3": [
+        "kb-05786",
+        "kb-02891",
+        "kb-14220"
+      ]
+    },
+    {
+      "question": "Why am I getting a security provider error when trying to connect to the VPN?",
+      "expected_doc_id": "kb-08220",
+      "rank": 1,
+      "top3": [
+        "kb-08220",
+        "kb-08125",
+        "kb-07893"
+      ]
+    }
+  ]
+}
