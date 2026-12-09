@@ -1,0 +1,100 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: IT Support Agent - serverless RAG agent (Lambda + API Gateway + S3 + DynamoDB + Gemini)
+
+Parameters:
+  GeminiApiKey:
+    Type: String
+    NoEcho: true
+    Description: Gemini API key from Google AI Studio (hidden in the console)
+  GeminiChatModel:
+    Type: String
+    Default: gemini-3.5-flash
+  GeminiEmbedModel:
+    Type: String
+    Default: gemini-embedding-001
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 28          # API Gateway gives up at 29 s
+    MemorySize: 512
+    Architectures: [arm64]  # Graviton: cheaper per ms than x86
+
+Resources:
+  # Full article text, one JSON file per article (kb/<doc_id>.json)
+  KbBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # Article metadata + float32 embeddings
+  KbTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: doc_id, AttributeType: S}]
+      KeySchema: [{AttributeName: doc_id, KeyType: HASH}]
+
+  TicketsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: ticket_id, AttributeType: S}]
+      KeySchema: [{AttributeName: ticket_id, KeyType: HASH}]
+
+  SupportApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Auth:
+        ApiKeyRequired: true        # callers must send an x-api-key header
+        UsagePlan:
+          CreateUsagePlan: PER_API
+          Throttle: {RateLimit: 2, BurstLimit: 5}   # protects the Gemini free-tier quota
+          Quota: {Limit: 500, Period: DAY}
+
+  AgentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/agent/
+      Handler: app.handler
+      Environment:
+        Variables:
+          KB_TABLE: !Ref KbTable
+          TICKETS_TABLE: !Ref TicketsTable
+          KB_BUCKET: !Ref KbBucket
+          GEMINI_API_KEY: !Ref GeminiApiKey
+          GEMINI_CHAT_MODEL: !Ref GeminiChatModel
+          GEMINI_EMBED_MODEL: !Ref GeminiEmbedModel
+          EMBED_DIMS: "768"
+      Policies:                      # least privilege: only what the agent needs
+        - DynamoDBReadPolicy: {TableName: !Ref KbTable}
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt TicketsTable.Arn
+        - S3ReadPolicy: {BucketName: !Ref KbBucket}
+      Events:
+        Ask:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SupportApi
+            Path: /ask
+            Method: post
+
+Outputs:
+  ApiUrl:
+    Value: !Sub "https://${SupportApi}.execute-api.${AWS::Region}.amazonaws.com/prod/ask"
+  KbTable:
+    Value: !Ref KbTable
+  TicketsTable:
+    Value: !Ref TicketsTable
+  KbBucket:
+    Value: !Ref KbBucket
