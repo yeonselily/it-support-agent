@@ -18,15 +18,7 @@ In all 4 top-1 misses, the correct article ranked 2nd. The article ranked above 
 
 ## Architecture
 
-```
- client ──POST /ask (x-api-key)──▶ API Gateway ──▶ Lambda (agent loop)
-                                   (throttle +         │  ├─ Gemini: decide next step / write answer
-                                    daily quota)       │  ├─ search_kb  → DynamoDB KbTable (embeddings) + cosine top-3
-                                                       │  ├─ get_article→ S3 kb/<doc_id>.json (full text)
-                                                       │  ├─ get_ticket → DynamoDB TicketsTable
-                                                       │  └─ create_ticket → DynamoDB TicketsTable
- ingest.py (your laptop) ──embed──▶ Gemini; write ──▶ S3 + KbTable
-```
+![Architecture](docs/architecture.svg)
 
 **One request, step by step**
 1. API Gateway checks the API key and rate limit, then invokes Lambda.
@@ -46,12 +38,12 @@ In all 4 top-1 misses, the correct article ranked 2nd. The article ranked above 
 | Full text in **S3**, snippet in DynamoDB | Search returns short snippets (cheap tokens); agent fetches full text only when needed | One extra call for long answers |
 | **Serverless** (Lambda + on-demand DynamoDB) | Pay per request, near $0 when idle, no servers to patch | Cold starts slow the first request |
 | **API key + usage plan** on API Gateway | Stops strangers burning the Gemini quota | Real product would use Cognito / SSO per user |
-| **Least-privilege IAM** | Lambda can only read the KB table, `GetItem`/`PutItem` on tickets (narrowed from full CRUD to the two actions the code uses), and read the bucket | — |
+| **Least-privilege IAM** | Lambda can only read the KB table, `GetItem`/`PutItem` on tickets (narrowed from full CRUD to the two actions the code uses), and read the bucket | Each new feature (e.g. closing tickets) needs a policy update and redeploy |
 | No third-party Python packages in Lambda | Deploys with no build step or layers | Hand-written HTTP client instead of the Gemini SDK |
 | Gemini key as a NoEcho parameter → env var | Simple, free | Secrets Manager would add rotation and hide it from the Lambda console (~$0.40/month) |
-| **Lite model for eval-set generation** (`gemini-3.1-flash-lite`) | Free tier allowed only 20 requests/day on flash, so the question-writing script used the lite model; the agent itself runs `gemini-3.5-flash` | — |
+| **Lite model for eval-set generation** (`gemini-3.1-flash-lite`) | Free tier allowed only 20 requests/day on flash, so the question-writing script used the lite model; the agent itself runs `gemini-3.5-flash` | Lite model's questions may be simpler or more literal, so I reviewed all 20 by hand |
 | **Paced embedding** (batches of 90, 65 s pause) | Stays under the free tier's per-minute embedding limit | Ingesting 200 articles takes a few minutes |
-| **Resumable eval-set generation** | Appends each question as it's written and skips finished ones, so a quota error doesn't lose work; `--fresh` backs up the old file instead of deleting it | — |
+| **Resumable eval-set generation** | Appends each question as it's written and skips finished ones, so a quota error doesn't lose work; `--fresh` backs up the old file instead of deleting it | Slightly more code; a run interrupted mid-write could leave one partial line |
 | **Deduplicate by normalized title** | The source dataset repeats articles; duplicates would make retrieval scores look worse than they are | Near-duplicates with different titles can still slip through |
 
 ## Data
@@ -61,34 +53,27 @@ Knowledge base: 200 entries sampled (seed 42, deduplicated by title) from
 on Hugging Face (MIT license). The raw dataset isn't included in this repo;
 download it to `data/` and run `scripts/ingest.py` to rebuild the knowledge base.
 
-## Deploy (about 30 minutes)
+## How to Run
 
-**Before anything:** in the AWS console go to Billing → Budgets → create a **$1 monthly budget** with an email alert.
+**Prerequisites:** AWS CLI (configured), AWS SAM CLI, Python 3.12, a Gemini API key from Google AI Studio.
+Set up an AWS Budget alert first ($1/month) as a safety net.
 
-Install: AWS CLI (`aws configure` with your access key), AWS SAM CLI, Python 3.12. Get a Gemini API key from Google AI Studio.
-
+### 1. Deploy
 ```bash
 sam build
-sam deploy --guided          # stack name: it-support-agent, region: us-east-2, paste Gemini key when asked
+sam deploy --guided    # stack name: it-support-agent; any region (I used us-east-2); paste Gemini key when asked
 ```
-Copy the **Outputs** (ApiUrl, KbTable, TicketsTable, KbBucket).
+Note the stack **Outputs**: ApiUrl, KbTable, TicketsTable, KbBucket.
 
-Optional sanity check that your Gemini key and model names work:
-```bash
-curl "https://generativelanguage.googleapis.com/v1beta/models" -H "x-goog-api-key: $GEMINI_API_KEY" | grep '"name"'
-```
-To change the chat model, redeploy with `--parameter-overrides GeminiChatModel=<a listed model>`.
-
-### Load the knowledge base
+### 2. Load the knowledge base
 ```bash
 pip install boto3
 export GEMINI_API_KEY=...  KB_TABLE=...  KB_BUCKET=...
-python scripts/ingest.py data/sample_kb.jsonl          # smoke test with 8 sample articles
 python scripts/ingest.py data/B_troubleshooting.jsonl --text-cols instruction,output --limit 200 --seed 42
 ```
-Doc ids come from row order, so the eval questions only match if you use the same file and flags.
+Doc ids come from row order, so the eval questions only match with the same file and flags.
 
-### Get your API key and ask a question
+### 3. Ask a question
 ```bash
 aws apigateway get-api-keys --include-values --query "items[0].value" --output text
 export API_URL=<ApiUrl>  API_KEY=<value above>
@@ -96,13 +81,13 @@ python scripts/ask.py "My laptop won't connect to the office Wi-Fi"
 python scripts/ask.py "Please open a ticket: VPN error 809 even on hotspot"
 ```
 
-### Evaluate retrieval
+### 4. Evaluate retrieval
 ```bash
-python scripts/make_eval_set.py --n 20     # drafts 20 questions (resumable; --fresh starts over)
-python scripts/eval_retrieval.py           # prints top-1, top-3, MRR; saves eval/results.json
+python scripts/make_eval_set.py --n 20    # resumable; --fresh starts over
+python scripts/eval_retrieval.py          # prints top-1, top-3, MRR
 ```
 
-### Run the tests (no AWS needed)
+### Tests (no AWS needed)
 ```bash
 pip install -r requirements-dev.txt && pytest -q
 ```
@@ -111,7 +96,6 @@ pip install -r requirements-dev.txt && pytest -q
 ```bash
 sam delete    # empty the S3 bucket first if it complains
 ```
-
 ## Files
 - `template.yaml` — all infrastructure (infrastructure as code)
 - `src/agent/app.py` — Lambda handler, tool definitions, agent loop
