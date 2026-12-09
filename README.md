@@ -1,4 +1,5 @@
 # IT Support Agent
+![CI](https://github.com/yeonselily/it-support-agent/actions/workflows/ci.yml/badge.svg)
 
 A serverless AI helpdesk agent on AWS. An employee asks an IT question; the agent searches a knowledge base, reads articles, and can look up or open support tickets, then answers with citations.
 
@@ -45,6 +46,7 @@ In all 4 top-1 misses, the correct article ranked 2nd. The article ranked above 
 | **Paced embedding** (batches of 90, 65 s pause) | Stays under the free tier's per-minute embedding limit | Ingesting 200 articles takes a few minutes |
 | **Resumable eval-set generation** | Appends each question as it's written and skips finished ones, so a quota error doesn't lose work; `--fresh` backs up the old file instead of deleting it | Slightly more code; a run interrupted mid-write could leave one partial line |
 | **Deduplicate by normalized title** | The source dataset repeats articles; duplicates would make retrieval scores look worse than they are | Near-duplicates with different titles can still slip through |
+| **GitHub Actions CI** |Every push to main and every pull request lints the SAM template and runs the offline tests, so a broken template or regression is caught before deploy | No auto-deploy yet; next step is `sam deploy` via an OIDC role instead of stored access keys |
 
 ## Data
 
@@ -111,4 +113,3 @@ sam delete    # empty the S3 bucket first if it complains
 - Add observability: structured logs with request IDs, log retention, X-Ray tracing, and a CloudWatch alarm on errors
 - Per-user auth with Amazon Cognito so users can only see their own tickets
 - Hybrid search (keyword + vector) for exact error codes like "809"
-- CI with GitHub Actions running the tests and `sam validate --lint` on each push
